@@ -15,7 +15,7 @@
             --color-sleepy: #818cf8;
             --color-hungry: #fb923c;
             --color-happy: #f472b6;
-            --color-punk: #c084fc;
+            --color-punk: #ef4444;
             
             --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
@@ -198,25 +198,25 @@
                 <button type="button" class="mood-btn" data-mood="happy">
                     <span class="emoji">✨</span>
                     <span>たのしい</span>
-                </button>
                 <button type="button" class="mood-btn" data-mood="punk">
-                    <span class="emoji">🎸</span>
+                    <span class="emoji">🤯</span>
                     <span>ぱんく</span>
                 </button>
-            </div>
-        </section>
+                </div>
+                </section>
 
-        <section id="result-section">
-            <h2>みんなの気分</h2>
-            <div id="results">
-                <!-- Sleepy -->
+                <section id="result-section">
+                <h2>みんなの気分</h2>
+                <div id="results">
+                ...
+                <!-- Punk -->
                 <div class="result-item">
                     <div class="result-info">
-                        <span>😴 ねむい</span>
-                        <span id="count-sleepy">0票 (0%)</span>
+                        <span>🤯 ぱんく</span>
+                        <span id="count-punk">0票 (0%)</span>
                     </div>
                     <div class="bar-container">
-                        <div id="bar-sleepy" class="bar bar-sleepy"></div>
+                        <div id="bar-punk" class="bar bar-punk"></div>
                     </div>
                 </div>
                 <!-- Hungry -->
@@ -259,23 +259,48 @@
     <script>
         // --- State Management ---
         const MOODS = ['sleepy', 'hungry', 'happy', 'punk'];
-        let votes = JSON.parse(localStorage.getItem('moodVotes')) || {
-            sleepy: 0,
-            hungry: 0,
-            happy: 0,
-            punk: 0
-        };
-
-        // --- Functions ---
-        function saveVotes() {
-            localStorage.setItem('moodVotes', JSON.stringify(votes));
+        
+        // --- API Functions ---
+        async function fetchVotes() {
+            try {
+                const response = await fetch('/votes');
+                const data = await response.json();
+                
+                // Convert array to object format for easier UI update
+                const votesObj = {};
+                data.forEach(item => {
+                    votesObj[item.option] = item.count;
+                });
+                
+                updateUI(votesObj);
+            } catch (err) {
+                console.error('Failed to fetch votes:', err);
+            }
         }
 
-        function updateUI() {
+        async function castVote(mood) {
+            try {
+                const response = await fetch('/vote', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mood })
+                });
+                
+                if (response.ok) {
+                    // Refresh data from server
+                    fetchVotes();
+                }
+            } catch (err) {
+                console.error('Failed to cast vote:', err);
+            }
+        }
+
+        // --- UI Functions ---
+        function updateUI(votes) {
             const total = Object.values(votes).reduce((a, b) => a + b, 0);
             
             MOODS.forEach(mood => {
-                const count = votes[mood];
+                const count = votes[mood] || 0;
                 const percentage = total === 0 ? 0 : Math.round((count / total) * 100);
                 
                 // Update Text
@@ -297,10 +322,8 @@
             btn.classList.add('voting');
             setTimeout(() => btn.classList.remove('voting'), 300);
 
-            // Update state
-            votes[mood]++;
-            saveVotes();
-            updateUI();
+            // Send to backend
+            castVote(mood);
         }
 
         // --- Event Listeners ---
@@ -312,7 +335,7 @@
         });
 
         // --- Initial Load ---
-        updateUI();
+        fetchVotes();
     </script>
 </body>
 </html>
