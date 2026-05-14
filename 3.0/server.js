@@ -11,7 +11,13 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     mood TEXT NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-  )
+  );
+  CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nickname TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
 app.use(express.json());
@@ -20,6 +26,32 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname)));
 
 // --- API Endpoints ---
+
+// GET /messages: Get latest 20 messages
+app.get('/messages', (req, res) => {
+  try {
+    const rows = db.prepare('SELECT * FROM messages ORDER BY created_at DESC LIMIT 20').all();
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /messages: Post a new message
+app.post('/messages', (req, res) => {
+  const { nickname, content } = req.body;
+  
+  if (!nickname || !content) {
+    return res.status(400).json({ error: 'Nickname and content are required' });
+  }
+
+  try {
+    const info = db.prepare('INSERT INTO messages (nickname, content) VALUES (?, ?)').run(nickname, content);
+    res.json({ success: true, id: info.lastInsertRowid });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
 // GET /votes: Get aggregate results
 app.get('/votes', (req, res) => {

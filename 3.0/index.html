@@ -168,6 +168,99 @@
             color: var(--text-sub);
         }
 
+        /* Board Section */
+        #board-section {
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .board-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+
+        input, textarea {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: var(--transition);
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #60a5fa;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .post-btn {
+            background: linear-gradient(to right, #60a5fa, #a855f7);
+            color: white;
+            border: none;
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .post-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .message-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message-card {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 1rem;
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .msg-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .msg-nickname {
+            color: #60a5fa;
+            font-weight: 700;
+        }
+
+        .msg-time {
+            color: var(--text-sub);
+        }
+
+        .msg-content {
+            font-size: 0.95rem;
+            word-break: break-all;
+        }
+
         /* Animations */
         @keyframes pulse {
             0% { transform: scale(1); }
@@ -198,25 +291,25 @@
                 <button type="button" class="mood-btn" data-mood="happy">
                     <span class="emoji">✨</span>
                     <span>たのしい</span>
+                </button>
                 <button type="button" class="mood-btn" data-mood="punk">
                     <span class="emoji">🤯</span>
                     <span>ぱんく</span>
                 </button>
-                </div>
-                </section>
+            </div>
+        </section>
 
-                <section id="result-section">
-                <h2>みんなの気分</h2>
-                <div id="results">
-                ...
-                <!-- Punk -->
+        <section id="result-section">
+            <h2>みんなの気分</h2>
+            <div id="results">
+                <!-- Sleepy -->
                 <div class="result-item">
                     <div class="result-info">
-                        <span>🤯 ぱんく</span>
-                        <span id="count-punk">0票 (0%)</span>
+                        <span>😴 ねむい</span>
+                        <span id="count-sleepy">0票 (0%)</span>
                     </div>
                     <div class="bar-container">
-                        <div id="bar-punk" class="bar bar-punk"></div>
+                        <div id="bar-sleepy" class="bar bar-sleepy"></div>
                     </div>
                 </div>
                 <!-- Hungry -->
@@ -242,7 +335,7 @@
                 <!-- Punk -->
                 <div class="result-item">
                     <div class="result-info">
-                        <span>🎸 ぱんく</span>
+                        <span>🤯 ぱんく</span>
                         <span id="count-punk">0票 (0%)</span>
                     </div>
                     <div class="bar-container">
@@ -252,6 +345,25 @@
             </div>
             <div class="stats" id="total-stats">
                 合計投票数: 0
+            </div>
+        </section>
+
+        <section id="board-section">
+            <h2>ひとこと掲示板</h2>
+            <div class="board-form">
+                <div class="input-group">
+                    <label for="nickname">ニックネーム</label>
+                    <input type="text" id="nickname" placeholder="ななしさん" maxlength="20">
+                </div>
+                <div class="input-group">
+                    <label for="message">今の気持ちを自由に書いてね</label>
+                    <textarea id="message" rows="3" placeholder="おなかすいた..." maxlength="100"></textarea>
+                </div>
+                <button type="button" class="post-btn" id="post-btn">投稿する</button>
+            </div>
+
+            <div class="message-list" id="message-list">
+                <!-- Messages will be rendered here -->
             </div>
         </section>
     </main>
@@ -266,7 +378,6 @@
                 const response = await fetch('/votes');
                 const data = await response.json();
                 
-                // Convert array to object format for easier UI update
                 const votesObj = {};
                 data.forEach(item => {
                     votesObj[item.option] = item.count;
@@ -287,11 +398,44 @@
                 });
                 
                 if (response.ok) {
-                    // Refresh data from server
                     fetchVotes();
                 }
             } catch (err) {
                 console.error('Failed to cast vote:', err);
+            }
+        }
+
+        async function fetchMessages() {
+            try {
+                const response = await fetch('/messages');
+                const messages = await response.json();
+                renderMessages(messages);
+            } catch (err) {
+                console.error('Failed to fetch messages:', err);
+            }
+        }
+
+        async function postMessage() {
+            const nicknameEl = document.getElementById('nickname');
+            const messageEl = document.getElementById('message');
+            const nickname = nicknameEl.value.trim() || 'ななしさん';
+            const content = messageEl.value.trim();
+
+            if (!content) return;
+
+            try {
+                const response = await fetch('/messages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nickname, content })
+                });
+
+                if (response.ok) {
+                    messageEl.value = '';
+                    fetchMessages();
+                }
+            } catch (err) {
+                console.error('Failed to post message:', err);
             }
         }
 
@@ -303,27 +447,47 @@
                 const count = votes[mood] || 0;
                 const percentage = total === 0 ? 0 : Math.round((count / total) * 100);
                 
-                // Update Text
                 const countEl = document.getElementById(`count-${mood}`);
-                countEl.textContent = `${count}票 (${percentage}%)`;
+                if (countEl) countEl.textContent = `${count}票 (${percentage}%)`;
                 
-                // Update Bar
                 const barEl = document.getElementById(`bar-${mood}`);
-                barEl.style.width = `${percentage}%`;
+                if (barEl) barEl.style.width = `${percentage}%`;
             });
 
-            // Update Total
-            document.getElementById('total-stats').textContent = `合計投票数: ${total}`;
+            const statsEl = document.getElementById('total-stats');
+            if (statsEl) statsEl.textContent = `合計投票数: ${total}`;
+        }
+
+        function renderMessages(messages) {
+            const listEl = document.getElementById('message-list');
+            listEl.innerHTML = messages.map(msg => `
+                <div class="message-card">
+                    <div class="msg-header">
+                        <span class="msg-nickname">${escapeHtml(msg.nickname)}</span>
+                        <span class="msg-time">${formatTime(msg.created_at)}</span>
+                    </div>
+                    <div class="msg-content">${escapeHtml(msg.content)}</div>
+                </div>
+            `).join('');
         }
 
         function handleVote(mood) {
-            // Add animation class
             const btn = document.querySelector(`.mood-btn[data-mood="${mood}"]`);
             btn.classList.add('voting');
             setTimeout(() => btn.classList.remove('voting'), 300);
-
-            // Send to backend
             castVote(mood);
+        }
+
+        // --- Helpers ---
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            return `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
         }
 
         // --- Event Listeners ---
@@ -334,8 +498,11 @@
             });
         });
 
+        document.getElementById('post-btn').addEventListener('click', postMessage);
+
         // --- Initial Load ---
         fetchVotes();
+        fetchMessages();
     </script>
 </body>
 </html>
