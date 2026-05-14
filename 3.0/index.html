@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood 3.0 | 今の気分投票</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            
+            /* Mood Colors */
+            --color-sleepy: #818cf8;
+            --color-hungry: #fb923c;
+            --color-happy: #f472b6;
+            --color-punk: #c084fc;
+            
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        main {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60a5fa, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-sub);
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Voting Buttons */
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .mood-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 1.5rem 1rem;
+            border: 2px solid transparent;
+            border-radius: 1.25rem;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .mood-btn .emoji {
+            font-size: 2rem;
+            transition: var(--transition);
+        }
+
+        .mood-btn:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .mood-btn:active {
+            transform: translateY(0) scale(0.95);
+        }
+
+        .mood-btn[data-mood="sleepy"]:hover { border-color: var(--color-sleepy); box-shadow: 0 0 20px rgba(129, 140, 248, 0.2); }
+        .mood-btn[data-mood="hungry"]:hover { border-color: var(--color-hungry); box-shadow: 0 0 20px rgba(251, 146, 60, 0.2); }
+        .mood-btn[data-mood="happy"]:hover { border-color: var(--color-happy); box-shadow: 0 0 20px rgba(244, 114, 182, 0.2); }
+        .mood-btn[data-mood="punk"]:hover { border-color: var(--color-punk); box-shadow: 0 0 20px rgba(192, 132, 252, 0.2); }
+
+        /* Results Section */
+        h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        h2::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .result-item {
+            margin-bottom: 1.25rem;
+        }
+
+        .result-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .bar-container {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 6px;
+            transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .bar-sleepy { background: var(--color-sleepy); }
+        .bar-hungry { background: var(--color-hungry); }
+        .bar-happy { background: var(--color-happy); }
+        .bar-punk { 
+            background: var(--color-punk); 
+            box-shadow: 0 0 10px var(--color-punk);
+        }
+
+        .stats {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-sub);
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .voting .emoji {
+            animation: pulse 0.3s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Mood 3.0</h1>
+        <p class="subtitle">今の気分を教えてください</p>
+        
+        <section id="vote-section">
+            <div class="options">
+                <button type="button" class="mood-btn" data-mood="sleepy">
+                    <span class="emoji">😴</span>
+                    <span>ねむい</span>
+                </button>
+                <button type="button" class="mood-btn" data-mood="hungry">
+                    <span class="emoji">🍔</span>
+                    <span>はらぺこ</span>
+                </button>
+                <button type="button" class="mood-btn" data-mood="happy">
+                    <span class="emoji">✨</span>
+                    <span>たのしい</span>
+                </button>
+                <button type="button" class="mood-btn" data-mood="punk">
+                    <span class="emoji">🎸</span>
+                    <span>ぱんく</span>
+                </button>
+            </div>
+        </section>
+
+        <section id="result-section">
+            <h2>みんなの気分</h2>
+            <div id="results">
+                <!-- Sleepy -->
+                <div class="result-item">
+                    <div class="result-info">
+                        <span>😴 ねむい</span>
+                        <span id="count-sleepy">0票 (0%)</span>
+                    </div>
+                    <div class="bar-container">
+                        <div id="bar-sleepy" class="bar bar-sleepy"></div>
+                    </div>
+                </div>
+                <!-- Hungry -->
+                <div class="result-item">
+                    <div class="result-info">
+                        <span>🍔 はらぺこ</span>
+                        <span id="count-hungry">0票 (0%)</span>
+                    </div>
+                    <div class="bar-container">
+                        <div id="bar-hungry" class="bar bar-hungry"></div>
+                    </div>
+                </div>
+                <!-- Happy -->
+                <div class="result-item">
+                    <div class="result-info">
+                        <span>✨ たのしい</span>
+                        <span id="count-happy">0票 (0%)</span>
+                    </div>
+                    <div class="bar-container">
+                        <div id="bar-happy" class="bar bar-happy"></div>
+                    </div>
+                </div>
+                <!-- Punk -->
+                <div class="result-item">
+                    <div class="result-info">
+                        <span>🎸 ぱんく</span>
+                        <span id="count-punk">0票 (0%)</span>
+                    </div>
+                    <div class="bar-container">
+                        <div id="bar-punk" class="bar bar-punk"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="stats" id="total-stats">
+                合計投票数: 0
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- State Management ---
+        const MOODS = ['sleepy', 'hungry', 'happy', 'punk'];
+        let votes = JSON.parse(localStorage.getItem('moodVotes')) || {
+            sleepy: 0,
+            hungry: 0,
+            happy: 0,
+            punk: 0
+        };
+
+        // --- Functions ---
+        function saveVotes() {
+            localStorage.setItem('moodVotes', JSON.stringify(votes));
+        }
+
+        function updateUI() {
+            const total = Object.values(votes).reduce((a, b) => a + b, 0);
+            
+            MOODS.forEach(mood => {
+                const count = votes[mood];
+                const percentage = total === 0 ? 0 : Math.round((count / total) * 100);
+                
+                // Update Text
+                const countEl = document.getElementById(`count-${mood}`);
+                countEl.textContent = `${count}票 (${percentage}%)`;
+                
+                // Update Bar
+                const barEl = document.getElementById(`bar-${mood}`);
+                barEl.style.width = `${percentage}%`;
+            });
+
+            // Update Total
+            document.getElementById('total-stats').textContent = `合計投票数: ${total}`;
+        }
+
+        function handleVote(mood) {
+            // Add animation class
+            const btn = document.querySelector(`.mood-btn[data-mood="${mood}"]`);
+            btn.classList.add('voting');
+            setTimeout(() => btn.classList.remove('voting'), 300);
+
+            // Update state
+            votes[mood]++;
+            saveVotes();
+            updateUI();
+        }
+
+        // --- Event Listeners ---
+        document.querySelectorAll('.mood-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mood = btn.getAttribute('data-mood');
+                handleVote(mood);
+            });
+        });
+
+        // --- Initial Load ---
+        updateUI();
+    </script>
+</body>
+</html>
